@@ -1,0 +1,1366 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ChainTrack — Supply Chain Ledger</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+  /* ============================================================
+     DESIGN TOKENS
+     ============================================================ */
+  :root, [data-theme="dark"] {
+    --bg: #0A0B0F;
+    --bg-elevated: #12141B;
+    --bg-sunken: #05060A;
+    --surface: #131620;
+    --surface-hover: #171A24;
+    --border: rgba(255,255,255,0.09);
+    --border-strong: rgba(255,255,255,0.16);
+    --text: #EDEFF4;
+    --text-muted: #9AA1B0;
+    --text-faint: #5B6270;
+
+    --accent: #5B8DEF;
+    --accent-soft: rgba(91,141,239,0.14);
+    --accent-contrast: #071022;
+
+    --success: #35C48D;
+    --success-soft: rgba(53,196,141,0.14);
+    --warning: #E8A33D;
+    --warning-soft: rgba(232,163,61,0.14);
+    --danger: #F1576B;
+    --danger-soft: rgba(241,87,107,0.14);
+    --admin: #9C87F5;
+    --admin-soft: rgba(156,135,245,0.14);
+
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.5);
+    --shadow-md: 0 8px 24px -8px rgba(0,0,0,0.55);
+    --shadow-lg: 0 24px 48px -16px rgba(0,0,0,0.6);
+    --scrim: rgba(4,5,8,0.72);
+  }
+
+  [data-theme="light"] {
+    --bg: #F6F7F9;
+    --bg-elevated: #FFFFFF;
+    --bg-sunken: #ECEEF1;
+    --surface: #FFFFFF;
+    --surface-hover: #F2F3F6;
+    --border: rgba(20,22,28,0.09);
+    --border-strong: rgba(20,22,28,0.18);
+    --text: #14161C;
+    --text-muted: #5B6270;
+    --text-faint: #9AA1B0;
+
+    --accent: #3E6FE0;
+    --accent-soft: rgba(62,111,224,0.09);
+    --accent-contrast: #FFFFFF;
+
+    --success: #1F9D6C;
+    --success-soft: rgba(31,157,108,0.09);
+    --warning: #B4780C;
+    --warning-soft: rgba(180,120,12,0.09);
+    --danger: #D63F55;
+    --danger-soft: rgba(214,63,85,0.09);
+    --admin: #6E56CF;
+    --admin-soft: rgba(110,86,207,0.09);
+
+    --shadow-sm: 0 1px 2px rgba(20,22,28,0.05);
+    --shadow-md: 0 8px 24px -8px rgba(20,22,28,0.10);
+    --shadow-lg: 0 24px 48px -16px rgba(20,22,28,0.16);
+    --scrim: rgba(20,22,28,0.45);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { color-scheme: dark; }
+  [data-theme="light"] html, [data-theme="light"] { color-scheme: light; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.55;
+    min-height: 100vh;
+    transition: background 0.25s ease, color 0.25s ease;
+  }
+
+  h1, h2, h3, .display { font-family: 'Sora', 'Inter', sans-serif; letter-spacing: -0.02em; }
+  .mono { font-family: 'IBM Plex Mono', monospace; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+  }
+
+  a { color: inherit; }
+  button { font-family: inherit; }
+  ::selection { background: var(--accent-soft); }
+
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 8px; }
+
+  /* ============================================================
+     KEYFRAMES
+     ============================================================ */
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes scaleIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes pulseDot { 0%, 100% { box-shadow: 0 0 0 0 currentColor; opacity: 1; } 50% { box-shadow: 0 0 0 4px transparent; opacity: 0.75; } }
+  @keyframes drawCheck { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+  @keyframes stampIn { 0% { opacity: 0; transform: scale(1.5) rotate(-8deg); } 60% { opacity: 1; transform: scale(0.94) rotate(-8deg); } 100% { opacity: 1; transform: scale(1) rotate(-8deg); } }
+  @keyframes slideInRight { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: translateX(0); } }
+  @keyframes slideInLeft { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+  @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+  @keyframes tickFlip { 0% { opacity: 0.2; transform: translateY(3px); } 100% { opacity: 1; transform: translateY(0); } }
+
+  /* ============================================================
+     APP SHELL
+     ============================================================ */
+  .app-shell { display: flex; min-height: 100vh; }
+
+  .sidebar {
+    width: 248px; flex-shrink: 0; background: var(--bg-elevated);
+    border-right: 1px solid var(--border); display: flex; flex-direction: column;
+    padding: 20px 14px; position: sticky; top: 0; height: 100vh; z-index: 40;
+  }
+  .sidebar-brand { display: flex; align-items: center; gap: 10px; padding: 8px 10px 24px; }
+  .brand-mark {
+    width: 30px; height: 30px; border-radius: 8px; background: var(--accent); color: var(--accent-contrast);
+    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; font-family: 'Sora';
+    flex-shrink: 0;
+  }
+  .brand-name { font-family: 'Sora'; font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
+
+  .nav-group { display: flex; flex-direction: column; gap: 2px; margin-bottom: 18px; }
+  .nav-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-faint); padding: 8px 10px 6px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px;
+    color: var(--text-muted); font-size: 13.5px; font-weight: 500; cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease; border: 1px solid transparent;
+  }
+  .nav-item:hover { background: var(--surface-hover); color: var(--text); }
+  .nav-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .nav-item svg { flex-shrink: 0; }
+
+  .sidebar-footer { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--border); }
+
+  .sidebar-scrim {
+    display: none; position: fixed; inset: 0; background: var(--scrim); z-index: 39;
+    animation: fadeIn 0.2s ease;
+  }
+
+  .main-shell { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between;
+    gap: 14px; padding: 14px 28px; background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--border);
+  }
+  .topbar-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .menu-btn { display: none; }
+  .page-title { font-family: 'Sora'; font-weight: 700; font-size: 17px; letter-spacing: -0.01em; }
+
+  .topbar-right { display: flex; align-items: center; gap: 10px; }
+
+  .content { flex: 1; padding: 28px; max-width: 1360px; width: 100%; margin: 0 auto; }
+
+  /* ============================================================
+     STATUS + CONTROLS
+     ============================================================ */
+  .chain-status {
+    display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 20px;
+    background: var(--surface); border: 1px solid var(--border); font-size: 12.5px; color: var(--text-muted);
+  }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; animation: pulseDot 2.2s ease-in-out infinite; }
+  .status-dot.ok { background: var(--success); color: var(--success-soft); }
+  .status-dot.warn { background: var(--warning); color: var(--warning-soft); }
+  .status-dot.off { background: var(--text-faint); animation: none; }
+  .block-num { font-family: 'IBM Plex Mono'; color: var(--text); font-weight: 500; }
+  .block-num.tick { animation: tickFlip 0.35s ease; }
+
+  .icon-btn {
+    width: 36px; height: 36px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface);
+    color: var(--text-muted); display: flex; align-items: center; justify-content: center; cursor: pointer;
+    transition: all 0.18s ease; flex-shrink: 0;
+  }
+  .icon-btn:hover { color: var(--text); border-color: var(--border-strong); background: var(--surface-hover); }
+
+  .theme-toggle { position: relative; overflow: hidden; }
+  .theme-toggle svg { transition: transform 0.35s cubic-bezier(0.4,0,0.2,1), opacity 0.25s ease; }
+
+  .wallet-btn {
+    background: var(--text); color: var(--bg); border: none; padding: 10px 18px; border-radius: 9px;
+    cursor: pointer; font-weight: 600; font-size: 13.5px; display: inline-flex; align-items: center; gap: 8px;
+    transition: transform 0.15s ease, opacity 0.15s ease; position: relative;
+  }
+  [data-theme="light"] .wallet-btn { background: #14161C; color: #fff; }
+  .wallet-btn:hover { opacity: 0.88; }
+  .wallet-btn:active { transform: scale(0.97); }
+  .wallet-btn.connecting { pointer-events: none; }
+
+  .wallet-chip {
+    display: flex; align-items: center; gap: 4px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 5px 6px 5px 12px; animation: scaleIn 0.3s cubic-bezier(0.16,1,0.3,1);
+  }
+  .wallet-chip-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); margin-right: 8px; position: relative; flex-shrink: 0; }
+  .wallet-chip-dot::after {
+    content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 1px solid var(--success);
+    opacity: 0.5; animation: pulseDot 2s ease-in-out infinite;
+  }
+  .wallet-chip-addr { font-family: 'IBM Plex Mono'; font-size: 12.5px; font-weight: 500; }
+  .copy-btn {
+    width: 26px; height: 26px; border-radius: 7px; border: none; background: transparent; color: var(--text-muted);
+    display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.15s ease;
+  }
+  .copy-btn:hover { background: var(--surface-hover); color: var(--text); }
+  .copy-check { color: var(--success); animation: scaleIn 0.2s ease; }
+
+  .role-chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 20px;
+    font-size: 12px; font-weight: 600; border: 1px solid; letter-spacing: 0.01em;
+  }
+  .role-admin    { background: var(--admin-soft); color: var(--admin); border-color: color-mix(in srgb, var(--admin) 35%, transparent); }
+  .role-mfr      { background: var(--accent-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+  .role-dist     { background: var(--warning-soft); color: var(--warning); border-color: color-mix(in srgb, var(--warning) 35%, transparent); }
+  .role-retail   { background: var(--danger-soft); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 35%, transparent); }
+  .role-viewer   { background: var(--surface); color: var(--text-muted); border-color: var(--border); }
+
+  /* ============================================================
+     CARDS / SURFACES
+     ============================================================ */
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px;
+    box-shadow: var(--shadow-sm);
+  }
+  .card-title { font-family: 'Sora'; font-size: 15px; font-weight: 700; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+
+  .stats-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 28px; }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px;
+    animation: fadeUp 0.4s ease backwards;
+  }
+  .stat-card:nth-child(1){animation-delay:.02s} .stat-card:nth-child(2){animation-delay:.06s}
+  .stat-card:nth-child(3){animation-delay:.10s} .stat-card:nth-child(4){animation-delay:.14s} .stat-card:nth-child(5){animation-delay:.18s}
+  .stat-label { font-size: 11.5px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; margin-bottom: 10px; }
+  .stat-value { font-family: 'Sora'; font-size: 28px; font-weight: 700; letter-spacing: -0.01em; }
+
+  .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+  .section-title { font-family: 'Sora'; font-size: 19px; font-weight: 700; letter-spacing: -0.01em; }
+
+  .btn {
+    padding: 10px 18px; border-radius: 9px; border: 1px solid transparent; cursor: pointer; font-size: 13.5px;
+    font-weight: 600; font-family: 'Inter'; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease, border-color 0.15s ease; min-height: 40px;
+  }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn:active:not(:disabled) { transform: scale(0.97); }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover:not(:disabled) { opacity: 0.9; }
+  .btn-outline { background: var(--surface); border-color: var(--border); color: var(--text); }
+  .btn-outline:hover:not(:disabled) { border-color: var(--border-strong); background: var(--surface-hover); }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-success:hover:not(:disabled) { opacity: 0.9; }
+  .btn-admin { background: var(--admin); color: #fff; }
+  .btn-admin:hover:not(:disabled) { opacity: 0.9; }
+  .btn-danger { background: transparent; color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
+  .btn-danger:hover:not(:disabled) { background: var(--danger-soft); }
+  .btn-danger-solid { background: var(--danger); color: #fff; }
+  .btn-danger-solid:hover:not(:disabled) { opacity: 0.9; }
+  .btn-full { width: 100%; }
+  .btn-sm { padding: 7px 12px; font-size: 12.5px; min-height: 32px; }
+
+  .spinner {
+    width: 15px; height: 15px; border: 2px solid rgba(255,255,255,0.35); border-top-color: currentColor;
+    border-radius: 50%; animation: spin 0.7s linear infinite; flex-shrink: 0;
+  }
+  .btn-outline .spinner { border: 2px solid var(--border); border-top-color: var(--text); }
+
+  /* ============================================================
+     FORMS
+     ============================================================ */
+  .form-row { display: grid; gap: 16px; margin-bottom: 18px; }
+  .form-row.cols-2 { grid-template-columns: 1fr 1fr; }
+  .form-row.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+  label { display: block; font-size: 12.5px; color: var(--text-muted); margin-bottom: 7px; font-weight: 600; }
+  input, textarea, select {
+    width: 100%; padding: 11px 14px; background: var(--bg-sunken); border: 1px solid var(--border);
+    border-radius: 9px; color: var(--text); font-size: 14px; outline: none; transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    font-family: 'Inter'; min-height: 42px;
+  }
+  input.mono-input, .addr-input { font-family: 'IBM Plex Mono'; font-size: 13px; }
+  input:focus, textarea:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  textarea { resize: vertical; min-height: 90px; font-family: 'Inter'; }
+  hr.divider { border: none; border-top: 1px solid var(--border); margin: 22px 0; }
+  .hr-ticket { border: none; border-top: 1px dashed var(--border-strong); margin: 20px 0; }
+
+  /* ============================================================
+     PRODUCT CARDS — signature: ticket/manifest edge
+     ============================================================ */
+  .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; }
+
+  .product-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 22px;
+    display: flex; flex-direction: column; position: relative; animation: fadeUp 0.4s ease backwards;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  }
+  .product-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-md); transform: translateY(-2px); }
+  .product-card.recalled { border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
+
+  /* punched ticket notches */
+  .product-card::before, .product-card::after {
+    content: ''; position: absolute; top: 68px; width: 14px; height: 14px; border-radius: 50%;
+    background: var(--bg); border: 1px solid var(--border);
+  }
+  .product-card::before { left: -8px; }
+  .product-card::after { right: -8px; }
+
+  .product-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+  .product-id {
+    font-family: 'IBM Plex Mono'; font-size: 12.5px; font-weight: 600; color: var(--text-muted);
+    background: var(--bg-sunken); padding: 4px 9px; border-radius: 6px; border: 1px solid var(--border);
+  }
+  .product-name { font-family: 'Sora'; font-size: 17px; font-weight: 700; margin-bottom: 6px; letter-spacing: -0.01em; }
+  .product-desc { font-size: 13px; color: var(--text-muted); margin-bottom: 18px; line-height: 1.6; }
+
+  .stage-pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 20px;
+    font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; border: 1px solid;
+  }
+  .stage-0 { background: var(--surface-hover); color: var(--text-muted); border-color: var(--border); }
+  .stage-1 { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+  .stage-2 { background: var(--warning-soft); color: var(--warning); border-color: transparent; }
+  .stage-3 { background: var(--success-soft); color: var(--success); border-color: transparent; }
+  .stage-4 { background: var(--admin-soft); color: var(--admin); border-color: transparent; }
+
+  .product-meta { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 18px; padding: 14px 16px; background: var(--bg-sunken); border-radius: 10px; }
+  .meta-row { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; gap: 10px; }
+  .meta-key { color: var(--text-muted); font-weight: 600; }
+  .meta-val { font-family: 'IBM Plex Mono'; font-size: 12.5px; font-weight: 500; }
+
+  /* ── waybill stepper (signature) ────────────────────────────── */
+  .waybill { display: flex; align-items: center; margin-bottom: 4px; }
+  .waybill-node { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
+  .waybill-dot {
+    width: 22px; height: 22px; border-radius: 6px; display: flex; align-items: center; justify-content: center;
+    font-size: 10.5px; font-weight: 700; border: 1.5px solid var(--border-strong); color: var(--text-faint);
+    background: var(--bg-sunken); transition: all 0.3s ease; flex-shrink: 0;
+  }
+  .waybill-dot.done { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .waybill-dot.active { background: var(--bg-sunken); border-color: var(--accent); color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .waybill-label { font-size: 9.5px; color: var(--text-faint); margin-top: 6px; text-transform: uppercase; letter-spacing: 0.03em; font-weight: 600; text-align: center; white-space: nowrap; }
+  .waybill-line { flex: 1; height: 2px; background: var(--border); margin: 0 2px; margin-bottom: 17px; border-radius: 2px; transition: background 0.3s ease; }
+  .waybill-line.done { background: var(--accent); }
+
+  .card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 4px; }
+
+  /* ============================================================
+     TABLES (history / responsive)
+     ============================================================ */
+  .table-wrap { width: 100%; overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); }
+  table.ledger { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 560px; }
+  table.ledger th {
+    text-align: left; padding: 10px 14px; background: var(--bg-sunken); color: var(--text-muted);
+    font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid var(--border);
+  }
+  table.ledger td { padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  table.ledger tr:last-child td { border-bottom: none; }
+  table.ledger tr:hover td { background: var(--surface-hover); }
+
+  @media (max-width: 640px) {
+    table.ledger, table.ledger thead, table.ledger tbody, table.ledger th, table.ledger td, table.ledger tr { display: block; }
+    table.ledger thead { display: none; }
+    table.ledger tr { border-bottom: 1px solid var(--border); padding: 12px 14px; }
+    table.ledger tr:last-child { border-bottom: none; }
+    table.ledger td { border: none; padding: 4px 0; display: flex; justify-content: space-between; gap: 12px; }
+    table.ledger td::before { content: attr(data-label); color: var(--text-muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.03em; }
+  }
+
+  /* ============================================================
+     TABS (search page toggle-free; used for role scoping list)
+     ============================================================ */
+  .empty-state {
+    text-align: center; padding: 72px 20px; color: var(--text-muted); background: var(--surface);
+    border: 1px dashed var(--border-strong); border-radius: 16px;
+  }
+  .empty-icon { color: var(--text-faint); margin-bottom: 16px; display: flex; justify-content: center; }
+  .empty-text { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .empty-sub { font-size: 13px; color: var(--text-muted); }
+
+  /* ============================================================
+     ALERTS + TOAST
+     ============================================================ */
+  .alert {
+    padding: 14px 16px; border-radius: 12px; font-size: 13.5px; margin-bottom: 20px; display: flex;
+    align-items: flex-start; gap: 12px; border: 1px solid; animation: fadeUp 0.3s ease; font-weight: 500;
+  }
+  .alert-error   { background: var(--danger-soft); border-color: color-mix(in srgb, var(--danger) 35%, transparent); color: var(--danger); }
+  .alert-success { background: var(--success-soft); border-color: color-mix(in srgb, var(--success) 35%, transparent); color: var(--success); }
+  .alert-info    { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 35%, transparent); color: var(--accent); }
+  .alert-close { margin-left: auto; background: none; border: none; color: inherit; cursor: pointer; opacity: 0.7; flex-shrink: 0; }
+  .alert-close:hover { opacity: 1; }
+
+  .tx-toast {
+    position: fixed; bottom: 22px; right: 22px; z-index: 300; width: 320px; background: var(--bg-elevated);
+    border: 1px solid var(--border-strong); border-radius: 14px; padding: 18px; box-shadow: var(--shadow-lg);
+    animation: slideInRight 0.3s cubic-bezier(0.16,1,0.3,1);
+  }
+  @media (max-width: 640px) { .tx-toast { left: 16px; right: 16px; bottom: 16px; width: auto; } }
+  .tx-toast-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-weight: 700; font-size: 13.5px; font-family: 'Sora'; }
+  .tx-icon-wrap { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: var(--accent-soft); color: var(--accent); }
+  .tx-icon-wrap.done { background: var(--success-soft); color: var(--success); }
+  .tx-progress { height: 4px; border-radius: 4px; background: var(--border); overflow: hidden; margin-bottom: 4px; }
+  .tx-progress-bar { height: 100%; background: var(--accent); border-radius: 4px; transition: width 0.4s ease; }
+  .tx-progress-bar.done { background: var(--success); }
+  .tx-progress-bar.indeterminate {
+    width: 40%; background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    background-size: 200% 100%; animation: shimmer 1.2s linear infinite;
+  }
+  .tx-sub { font-size: 12px; color: var(--text-muted); margin-top: 8px; }
+
+  .check-draw { stroke-dasharray: 24; stroke-dashoffset: 24; animation: drawCheck 0.4s ease 0.05s forwards; }
+  .stamp { animation: stampIn 0.45s cubic-bezier(0.16,1,0.3,1); }
+
+  /* ============================================================
+     MODALS
+     ============================================================ */
+  .modal-overlay {
+    position: fixed; inset: 0; background: var(--scrim); z-index: 200; display: flex; align-items: center;
+    justify-content: center; padding: 20px; backdrop-filter: blur(6px); animation: fadeIn 0.2s ease;
+  }
+  .modal-content {
+    background: var(--bg-elevated); border: 1px solid var(--border-strong); border-radius: 18px; padding: 28px;
+    max-width: 560px; width: 100%; max-height: 86vh; overflow-y: auto; box-shadow: var(--shadow-lg);
+    animation: scaleIn 0.25s cubic-bezier(0.16,1,0.3,1);
+  }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; gap: 12px; }
+  .modal-title { font-family: 'Sora'; font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+  .modal-sub { color: var(--text-muted); font-size: 12.5px; margin-bottom: 18px; }
+
+  .cert-badge {
+    display: inline-flex; align-items: center; gap: 6px; background: var(--admin-soft); color: var(--admin);
+    border: 1px dashed color-mix(in srgb, var(--admin) 45%, transparent); padding: 7px 14px; border-radius: 20px;
+    font-size: 12.5px; font-weight: 600;
+  }
+
+  .timeline-actor-chip {
+    font-family: 'IBM Plex Mono'; font-size: 11.5px; background: var(--bg-sunken); padding: 3px 8px;
+    border-radius: 6px; border: 1px solid var(--border);
+  }
+
+  /* ============================================================
+     LANDING
+     ============================================================ */
+  .landing { min-height: 100vh; display: flex; flex-direction: column; }
+  .landing-top { display: flex; align-items: center; justify-content: space-between; padding: 20px 28px; }
+  .landing-body { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .landing-inner { max-width: 560px; text-align: center; animation: fadeUp 0.5s ease; }
+  .landing-mark { width: 56px; height: 56px; border-radius: 14px; background: var(--accent); color: var(--accent-contrast); display: flex; align-items: center; justify-content: center; margin: 0 auto 24px; }
+  .landing h1 { font-size: 32px; margin-bottom: 14px; }
+  .landing p.lead { color: var(--text-muted); font-size: 15px; margin-bottom: 30px; }
+  .feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 44px; text-align: left; }
+  .feature-item { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+  .feature-item svg { color: var(--accent); margin-bottom: 10px; }
+  .feature-item .ft-title { font-weight: 700; font-size: 13.5px; margin-bottom: 4px; }
+  .feature-item .ft-desc { font-size: 12px; color: var(--text-muted); }
+
+  /* ============================================================
+     RESPONSIVE
+     ============================================================ */
+  @media (max-width: 980px) {
+    .sidebar { position: fixed; left: 0; top: 0; transform: translateX(-100%); transition: transform 0.28s cubic-bezier(0.16,1,0.3,1); box-shadow: var(--shadow-lg); }
+    .sidebar.open { transform: translateX(0); animation: none; }
+    .sidebar-scrim { display: block; }
+    .menu-btn { display: flex; }
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    .feature-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    .content { padding: 18px; }
+    .topbar { padding: 12px 16px; }
+    .stats-row { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-row.cols-2, .form-row.cols-3 { grid-template-columns: 1fr; }
+    .products-grid { grid-template-columns: 1fr; }
+    .card { padding: 18px; }
+    .wallet-chip-addr { display: none; }
+    .btn { min-height: 44px; }
+    input, select, textarea { min-height: 44px; }
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.development.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.development.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.1/ethers.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<script type="text/babel">
+const { useState, useEffect, useCallback, useRef } = React;
+
+// ── Contract config ──────────────────────────────────────────────
+const CONTRACT_ADDRESS = "0x5FbDB2315678afecb367f032d93F642f64180aa3";
+
+const CONTRACT_ABI = [
+  "constructor()",
+  "function owner() view returns (address)",
+  "function manufacturers(address) view returns (bool)",
+  "function distributors(address) view returns (bool)",
+  "function retailers(address) view returns (bool)",
+  "function inspectors(address) view returns (bool)",
+  "function totalProducts() view returns (uint256)",
+  "function addManufacturer(address) external",
+  "function removeManufacturer(address) external",
+  "function addDistributor(address) external",
+  "function removeDistributor(address) external",
+  "function addRetailer(address) external",
+  "function removeRetailer(address) external",
+  "function addInspector(address) external",
+  "function removeInspector(address) external",
+  "function createProduct(string,string,uint256,address,address,address) external returns (uint256)",
+  "function markManufactured(uint256,string,string) external",
+  "function markShipped(uint256,string,string) external",
+  "function markDelivered(uint256,string,string) external",
+  "function markSold(uint256,string,string,address) external",
+  "function certifyProduct(uint256,string) external",
+  "function recallProduct(uint256,string) external",
+  "function updatePrice(uint256,uint256) external",
+  "function getProduct(uint256) view returns (tuple(uint256 id,string name,string description,uint256 price,address manufacturer,address distributor,address retailer,address customer,uint8 stage,uint256 createdAt,uint256 updatedAt,bool isRecalled,bool exists))",
+  "function getProductHistory(uint256) view returns (tuple(uint8 stage,address actor,string location,string notes,uint256 timestamp)[])",
+  "function getProductCertifications(uint256) view returns (string[])",
+  "function getProductStage(uint256) view returns (uint8)",
+  "function getAllProducts() view returns (tuple(uint256 id,string name,string description,uint256 price,address manufacturer,address distributor,address retailer,address customer,uint8 stage,uint256 createdAt,uint256 updatedAt,bool isRecalled,bool exists)[])",
+  "function getRole(address) view returns (bool,bool,bool,bool,bool)",
+  "event ProductCreated(uint256 indexed productId, string name, address indexed manufacturer, uint256 price, uint256 timestamp)",
+  "event StageUpdated(uint256 indexed productId, uint8 oldStage, uint8 newStage, address indexed actor, string location, uint256 timestamp)",
+  "event RoleGranted(address indexed account, string role)",
+  "event RoleRevoked(address indexed account, string role)",
+  "event PriceUpdated(uint256 indexed productId, uint256 oldPrice, uint256 newPrice)",
+  "event ProductCertified(uint256 indexed productId, string certification, address indexed inspector)",
+  "event ProductRecalled(uint256 indexed productId, string reason, address indexed actor)"
+];
+
+const STAGES = ["Created", "Manufactured", "Shipped", "Delivered", "Sold"];
+const STAGE_COLORS = ["stage-0","stage-1","stage-2","stage-3","stage-4"];
+
+function shortAddr(addr) { if (!addr) return ""; return addr.slice(0,6) + "…" + addr.slice(-4); }
+function formatDate(ts) { if (!ts) return ""; return new Date(Number(ts) * 1000).toLocaleString(); }
+function formatEther(wei) { try { return ethers.formatEther(wei) + " ETH"; } catch { return String(wei); } }
+
+// ── Icon system ──────────────────────────────────────────────────
+const ICONS = {
+  plus: "M12 5v14M5 12h14",
+  x: "M18 6 6 18M6 6l12 12",
+  menu: "M3 6h18M3 12h18M3 18h18",
+  search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.3-4.3",
+  copy: "M9 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2zM5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1",
+  check: "M20 6 9 17l-5-5",
+  refresh: "M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6",
+  wallet: "M3 7a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7zM17 12h.01M3 9h18",
+  package: "M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8",
+  factory: "M3 21h18M5 21V9l5 3V9l5 3V9l3 2v10M5 9V5h4v4",
+  truck: "M3 7h11v9H3zM14 10h4l3 3v3h-7zM6.5 20a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM17.5 20a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z",
+  store: "M3 9l1-5h16l1 5M4 9v11h16V9M9 20v-6h6v6",
+  checkCircle: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM8 12l3 3 5-6",
+  shield: "M12 2 4 5v6c0 5 3.5 8.5 8 11 4.5-2.5 8-6 8-11V5l-8-3z",
+  alertTriangle: "M12 3 2 20h20L12 3zM12 10v4M12 17h.01",
+  users: "M17 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M9 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 20v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
+  clock: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2",
+  mapPin: "M12 22s7-7.16 7-12A7 7 0 1 0 5 10c0 4.84 7 12 7 12zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
+  grid: "M3 3h8v8H3zM13 3h8v5h-8zM13 12h8v9h-8zM3 15h8v6H3z",
+  chevronRight: "M9 6l6 6-6 6",
+  info: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01",
+};
+function Ico({ name, size = 17, ...rest }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" {...rest}>
+      <path d={ICONS[name]} />
+    </svg>
+  );
+}
+function SunIcon({ size = 17 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round">
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+    </svg>
+  );
+}
+function MoonIcon({ size = 17 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 12.5A8.5 8.5 0 1 1 11.5 3 7 7 0 0 0 21 12.5z" />
+    </svg>
+  );
+}
+const STAGE_ICON_NAMES = ["package", "factory", "truck", "store", "checkCircle"];
+
+// ── Waybill / stage tracker (signature element) ─────────────────
+function Waybill({ stage }) {
+  return (
+    <div className="waybill">
+      {STAGES.map((s, i) => {
+        const done = i < stage, active = i === Number(stage);
+        return (
+          <React.Fragment key={i}>
+            <div className="waybill-node">
+              <div className={`waybill-dot ${done ? "done" : active ? "active" : ""}`}>
+                {done ? <Ico name="check" size={12} /> : i + 1}
+              </div>
+              <div className="waybill-label">{s}</div>
+            </div>
+            {i < STAGES.length - 1 && <div className={`waybill-line ${done ? "done" : ""}`} />}
+          </React.Fragment>
+        );
+      })}
+    </div>
+  );
+}
+
+// ── Product card ──────────────────────────────────────────────────
+function ProductCard({ product, onViewHistory, onAdvance, onCertify, onRecall, userRole, userAddress }) {
+  const stage = Number(product.stage);
+  const isRecalled = product.isRecalled;
+  const canAdvance = !isRecalled && (
+    (stage === 0 && userRole === "manufacturer" && product.manufacturer?.toLowerCase() === userAddress?.toLowerCase()) ||
+    (stage === 1 && userRole === "distributor"  && product.distributor?.toLowerCase()  === userAddress?.toLowerCase()) ||
+    (stage === 2 && userRole === "retailer"     && product.retailer?.toLowerCase()     === userAddress?.toLowerCase()) ||
+    (stage === 3 && userRole === "retailer"     && product.retailer?.toLowerCase()     === userAddress?.toLowerCase())
+  );
+  const canRecall = !isRecalled && (userRole === "admin" || (userRole === "manufacturer" && product.manufacturer?.toLowerCase() === userAddress?.toLowerCase()));
+  const canCertify = !isRecalled && userRole === "inspector";
+  const nextAction = ["Mark manufactured","Mark shipped","Mark delivered","Mark sold",null][stage];
+
+  return (
+    <div className={`product-card ${isRecalled ? "recalled" : ""}`}>
+      <div className="product-header">
+        <span className="product-id">#{String(product.id)}</span>
+        <div style={{ display:"flex", gap:8 }}>
+          {isRecalled && <span className="stage-pill" style={{ background:"var(--danger-soft)", color:"var(--danger)" }}><Ico name="alertTriangle" size={12}/> Recalled</span>}
+          <span className={`stage-pill ${STAGE_COLORS[stage]}`}>
+            <Ico name={STAGE_ICON_NAMES[stage]} size={12}/> {STAGES[stage]}
+          </span>
+        </div>
+      </div>
+      <div className="product-name">{product.name}</div>
+      <div className="product-desc">{product.description}</div>
+
+      <Waybill stage={stage} />
+
+      <div className="product-meta" style={{ marginTop: 18 }}>
+        <div className="meta-row"><span className="meta-key">Price</span><span className="meta-val">{formatEther(product.price)}</span></div>
+        <div className="meta-row"><span className="meta-key">Manufacturer</span><span className="meta-val">{shortAddr(product.manufacturer)}</span></div>
+        <div className="meta-row"><span className="meta-key">Distributor</span><span className="meta-val">{shortAddr(product.distributor)}</span></div>
+        <div className="meta-row"><span className="meta-key">Retailer</span><span className="meta-val">{shortAddr(product.retailer)}</span></div>
+        {product.customer && product.customer !== ethers.ZeroAddress && (
+          <div className="meta-row"><span className="meta-key" style={{ color:"var(--accent)" }}>Owner</span><span className="meta-val" style={{ color:"var(--accent)" }}>{shortAddr(product.customer)}</span></div>
+        )}
+      </div>
+
+      <div className="card-actions">
+        <button className="btn btn-outline" style={{ flex:1, minWidth:110 }} onClick={() => onViewHistory(product.id)}>
+          <Ico name="clock" size={15}/> Details
+        </button>
+        {canAdvance && nextAction && (
+          <button className="btn btn-success" style={{ flex:2, minWidth:130 }} onClick={() => onAdvance(product, stage)}>
+            {nextAction}
+          </button>
+        )}
+        {canCertify && (
+          <button className="btn btn-admin" style={{ flex:1, minWidth:110 }} onClick={() => onCertify(product)}>
+            <Ico name="shield" size={15}/> Certify
+          </button>
+        )}
+        {canRecall && (
+          <button className="btn btn-danger" style={{ flex:1, minWidth:110 }} onClick={() => onRecall(product)}>
+            <Ico name="alertTriangle" size={15}/> Recall
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── Tx toast (transaction confirmation progress) ─────────────────
+function TxToast({ tx }) {
+  if (!tx) return null;
+  const step = tx.stage; // sign | pending | done
+  return (
+    <div className="tx-toast">
+      <div className="tx-toast-head">
+        <div className={`tx-icon-wrap ${step === "done" ? "done" : ""}`}>
+          {step === "done"
+            ? <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path className="check-draw" d="M20 6 9 17l-5-5" /></svg>
+            : <div className="spinner" style={{ borderTopColor:"var(--accent)", borderColor:"var(--accent-soft)" }} />}
+        </div>
+        <span>{step === "sign" ? "Confirm in wallet" : step === "pending" ? "Broadcasting transaction" : "Transaction confirmed"}</span>
+      </div>
+      <div className="tx-progress">
+        <div className={`tx-progress-bar ${step === "sign" ? "indeterminate" : step === "done" ? "done" : ""}`}
+             style={step === "pending" ? { width: "72%" } : step === "done" ? { width: "100%" } : {}} />
+      </div>
+      <div className="tx-sub">{tx.message}</div>
+    </div>
+  );
+}
+
+// ── Copy button ────────────────────────────────────────────────────
+function CopyButton({ value, size = 14 }) {
+  const [copied, setCopied] = useState(false);
+  const doCopy = async (e) => {
+    e.stopPropagation();
+    try { await navigator.clipboard.writeText(value); } catch {}
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+  return (
+    <button className="copy-btn" onClick={doCopy} title="Copy address" type="button">
+      {copied ? <span className="copy-check"><Ico name="check" size={size} /></span> : <Ico name="copy" size={size} />}
+    </button>
+  );
+}
+
+// ── Main App ─────────────────────────────────────────────────────
+function App() {
+  const [theme, setTheme] = useState("dark");
+  const [account, setAccount]   = useState(null);
+  const [contract, setContract] = useState(null);
+  const [providerRef, setProviderRef] = useState(null);
+  const [role, setRole]         = useState(null);
+  const [network, setNetwork]   = useState(null);
+  const [blockNumber, setBlockNumber] = useState(null);
+  const [blockTick, setBlockTick] = useState(false);
+  const [connecting, setConnecting] = useState(false);
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading]   = useState(false);
+  const [error, setError]       = useState("");
+  const [success, setSuccess]   = useState("");
+  const [activeTab, setActiveTab] = useState("products");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [txToast, setTxToast]   = useState(null);
+
+  const [historyModal, setHistoryModal] = useState(null);
+  const [advanceModal, setAdvanceModal] = useState(null);
+  const [certifyModal, setCertifyModal] = useState(null);
+  const [recallModal, setRecallModal]   = useState(null);
+
+  const [createForm, setCreateForm] = useState({ name:"", description:"", price:"", manufacturer:"", distributor:"", retailer:"" });
+  const [roleForm, setRoleForm]     = useState({ address:"", roleType:"manufacturer", action:"grant" });
+  const [advanceForm, setAdvanceForm] = useState({ location:"", notes:"", customer:"" });
+  const [certifyForm, setCertifyForm] = useState({ certName:"" });
+  const [recallForm, setRecallForm]   = useState({ reason:"" });
+  const [searchId, setSearchId]     = useState("");
+  const [searchResult, setSearchResult] = useState(null);
+
+  const [stats, setStats] = useState({ total:0, created:0, manufactured:0, shipped:0, delivered:0, sold:0 });
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+  }, [theme]);
+
+  // ── Transaction helper: drives the tx confirmation toast ────────
+  const withTx = useCallback(async (action, { successMsg, onSuccess } = {}) => {
+    setError(""); setSuccess("");
+    setTxToast({ stage: "sign", message: "Waiting for your signature…" });
+    try {
+      const tx = await action();
+      setTxToast({ stage: "pending", message: "Waiting for network confirmation…" });
+      await tx.wait();
+      setTxToast({ stage: "done", message: successMsg || "Done." });
+      setSuccess(successMsg || "Transaction confirmed.");
+      if (onSuccess) await onSuccess();
+    } catch (e) {
+      setTxToast(null);
+      setError(e.message?.slice(0, 150) || "Transaction failed");
+      throw e;
+    } finally {
+      setTimeout(() => setTxToast(null), 2200);
+    }
+  }, []);
+
+  // ── Connect wallet ────────────────────────────────────────────────
+  const connectWallet = useCallback(async () => {
+    try {
+      setError(""); setConnecting(true);
+      if (!window.ethereum) { setError("MetaMask not found. Please install it."); setConnecting(false); return; }
+      const provider = new ethers.BrowserProvider(window.ethereum);
+      await provider.send("eth_requestAccounts", []);
+      const signer = await provider.getSigner();
+      const addr   = await signer.getAddress();
+      setAccount(addr);
+      setProviderRef(provider);
+
+      const net = await provider.getNetwork();
+      setNetwork(net);
+      const bn = await provider.getBlockNumber();
+      setBlockNumber(bn);
+
+      const ct = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+      setContract(ct);
+
+      const [isMfr, isDist, isRet, isInsp, isAdmin] = await ct.getRole(addr);
+      if (isAdmin) setRole("admin");
+      else if (isMfr) setRole("manufacturer");
+      else if (isDist) setRole("distributor");
+      else if (isRet) setRole("retailer");
+      else if (isInsp) setRole("inspector");
+      else setRole("viewer");
+
+      setSuccess("Wallet connected.");
+      setTimeout(() => setSuccess(""), 3000);
+    } catch (e) {
+      setError(e.message?.slice(0, 120) || "Connection failed");
+    } finally {
+      setConnecting(false);
+    }
+  }, []);
+
+  // ── Poll block number for the live chain status indicator ───────
+  useEffect(() => {
+    if (!providerRef) return;
+    const iv = setInterval(async () => {
+      try {
+        const bn = await providerRef.getBlockNumber();
+        setBlockNumber(prev => { if (prev !== bn) { setBlockTick(true); setTimeout(() => setBlockTick(false), 380); } return bn; });
+      } catch {}
+    }, 12000);
+    return () => clearInterval(iv);
+  }, [providerRef]);
+
+  // ── Load products ────────────────────────────────────────────────
+  const loadProducts = useCallback(async () => {
+    if (!contract) return;
+    try {
+      setLoading(true);
+      const all = await contract.getAllProducts();
+      setProducts(all);
+      const s = { total: all.length, created:0, manufactured:0, shipped:0, delivered:0, sold:0 };
+      all.forEach(p => { const keys = ["created","manufactured","shipped","delivered","sold"]; s[keys[Number(p.stage)]]++; });
+      setStats(s);
+    } catch (e) {
+      setError("Failed to load products: " + (e.message?.slice(0,80) || ""));
+    } finally { setLoading(false); }
+  }, [contract]);
+
+  useEffect(() => { loadProducts(); }, [loadProducts]);
+
+  // ── Create product ───────────────────────────────────────────────
+  const handleCreate = async (e) => {
+    e.preventDefault();
+    try {
+      setLoading(true);
+      const priceWei = ethers.parseEther(createForm.price || "0");
+      await withTx(
+        () => contract.createProduct(createForm.name, createForm.description, priceWei, createForm.manufacturer, createForm.distributor, createForm.retailer),
+        { successMsg: "Product created.", onSuccess: async () => {
+            setCreateForm({ name:"", description:"", price:"", manufacturer:"", distributor:"", retailer:"" });
+            await loadProducts();
+            setActiveTab("products");
+          } }
+      );
+    } catch {} finally { setLoading(false); }
+  };
+
+  // ── Manage roles ──────────────────────────────────────────────────
+  const handleRoleManage = async (e) => {
+    e.preventDefault();
+    try {
+      setLoading(true);
+      const fn = `${roleForm.action === "grant" ? "add" : "remove"}${roleForm.roleType.charAt(0).toUpperCase() + roleForm.roleType.slice(1)}`;
+      await withTx(
+        () => contract[fn](roleForm.address),
+        { successMsg: `Role ${roleForm.action === "grant" ? "granted" : "revoked"}.`, onSuccess: async () => {
+            setRoleForm(prev => ({ ...prev, address: "" }));
+          } }
+      );
+    } catch {} finally { setLoading(false); }
+  };
+
+  // ── Advance stage ─────────────────────────────────────────────────
+  const handleAdvance = async () => {
+    if (!advanceModal) return;
+    try {
+      setLoading(true);
+      const { product, stage } = advanceModal;
+      const pid = product.id;
+      const loc = advanceForm.location || "Unknown";
+      const notes = advanceForm.notes || "";
+      await withTx(
+        () => {
+          if (stage === 3) {
+            if (!advanceForm.customer) throw new Error("Customer address required");
+            return contract.markSold(pid, loc, notes, advanceForm.customer, { gasLimit: 300000 });
+          }
+          const fns = ["markManufactured","markShipped","markDelivered"];
+          return contract[fns[stage]](pid, loc, notes, { gasLimit: 300000 });
+        },
+        { successMsg: "Stage updated.", onSuccess: async () => {
+            setAdvanceModal(null);
+            setAdvanceForm({ location:"", notes:"", customer:"" });
+            await loadProducts();
+          } }
+      );
+    } catch {} finally { setLoading(false); }
+  };
+
+  // ── Certify / Recall ────────────────────────────────────────────
+  const handleCertify = async () => {
+    if (!certifyModal || !certifyForm.certName) return;
+    try {
+      setLoading(true);
+      await withTx(
+        () => contract.certifyProduct(certifyModal.id, certifyForm.certName),
+        { successMsg: "Product certified.", onSuccess: async () => {
+            setCertifyModal(null); setCertifyForm({ certName:"" }); await loadProducts();
+          } }
+      );
+    } catch {} finally { setLoading(false); }
+  };
+
+  const handleRecall = async () => {
+    if (!recallModal || !recallForm.reason) return;
+    try {
+      setLoading(true);
+      await withTx(
+        () => contract.recallProduct(recallModal.id, recallForm.reason),
+        { successMsg: "Product recalled.", onSuccess: async () => {
+            setRecallModal(null); setRecallForm({ reason:"" }); await loadProducts();
+          } }
+      );
+    } catch {} finally { setLoading(false); }
+  };
+
+  // ── History / search ────────────────────────────────────────────
+  const viewHistory = async (pid) => {
+    if (!contract) return;
+    try {
+      setLoading(true);
+      const [product, history, certifications] = await Promise.all([
+        contract.getProduct(pid), contract.getProductHistory(pid), contract.getProductCertifications(pid)
+      ]);
+      setHistoryModal({ product, history, certifications });
+    } catch (e) { setError("Failed to fetch history"); } finally { setLoading(false); }
+  };
+
+  const handleSearch = async (e) => {
+    e.preventDefault();
+    if (!searchId || !contract) return;
+    try {
+      setLoading(true);
+      const p = await contract.getProduct(BigInt(searchId));
+      setSearchResult(p);
+    } catch (e) { setError("Product #" + searchId + " not found."); setSearchResult(null); } finally { setLoading(false); }
+  };
+
+  const ROLE_META = {
+    admin: { cls:"role-admin", label:"Admin" },
+    manufacturer: { cls:"role-mfr", label:"Manufacturer" },
+    distributor: { cls:"role-dist", label:"Distributor" },
+    retailer: { cls:"role-retail", label:"Retailer" },
+    inspector: { cls:"role-admin", label:"Inspector" },
+    viewer: { cls:"role-viewer", label:"Viewer" },
+  };
+
+  const navItems = [
+    { id: "products", label: "Products", icon: "grid" },
+    { id: "search", label: "Search", icon: "search" },
+    ...(role === "admin" ? [
+      { id: "create", label: "Create product", icon: "plus" },
+      { id: "roles", label: "Manage roles", icon: "users" },
+    ] : []),
+  ];
+
+  function ThemeToggle() {
+    return (
+      <button className="icon-btn theme-toggle" onClick={() => setTheme(t => t === "dark" ? "light" : "dark")} title="Toggle theme" type="button">
+        {theme === "dark" ? <SunIcon /> : <MoonIcon />}
+      </button>
+    );
+  }
+
+  function ChainStatus() {
+    if (!account) return null;
+    return (
+      <div className="chain-status">
+        <span className={`status-dot ${network ? "ok" : "warn"}`} style={{ color: network ? "var(--success)" : "var(--warning)" }} />
+        <span>{network ? (network.name === "unknown" ? `Chain ${network.chainId}` : network.name) : "Connecting…"}</span>
+        {blockNumber != null && <><span style={{ opacity:0.4 }}>·</span><span className={`block-num ${blockTick ? "tick" : ""}`}>#{blockNumber}</span></>}
+      </div>
+    );
+  }
+
+  const Sidebar = () => (
+    <nav className={`sidebar ${sidebarOpen ? "open" : ""}`}>
+      <div className="sidebar-brand">
+        <div className="brand-mark">CT</div>
+        <div className="brand-name">ChainTrack</div>
+      </div>
+      <div className="nav-group">
+        <div className="nav-label">Ledger</div>
+        {navItems.map(item => (
+          <div key={item.id} className={`nav-item ${activeTab === item.id ? "active" : ""}`}
+            onClick={() => { setActiveTab(item.id); setSidebarOpen(false); }}>
+            <Ico name={item.icon} size={16} /> {item.label}
+          </div>
+        ))}
+      </div>
+      <div className="sidebar-footer">
+        {account && (
+          <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
+            <span className={`role-chip ${ROLE_META[role]?.cls}`}>● {ROLE_META[role]?.label}</span>
+            <div className="wallet-chip" style={{ justifyContent:"space-between" }}>
+              <span style={{display:"flex", alignItems:"center"}}>
+                <span className="wallet-chip-dot" />
+                <span className="wallet-chip-addr">{shortAddr(account)}</span>
+              </span>
+              <CopyButton value={account} />
+            </div>
+          </div>
+        )}
+      </div>
+    </nav>
+  );
+
+  const pageTitleMap = { products: "Products", search: "Search", create: "Create product", roles: "Manage roles" };
+
+  return (
+    <div>
+      {!account ? (
+        <div className="landing">
+          <div className="landing-top">
+            <div className="sidebar-brand" style={{ padding: 0 }}>
+              <div className="brand-mark">CT</div>
+              <div className="brand-name">ChainTrack</div>
+            </div>
+            <ThemeToggle />
+          </div>
+          <div className="landing-body">
+            <div className="landing-inner">
+              {error && (
+                <div className="alert alert-error">
+                  <Ico name="alertTriangle" size={16} /><span>{error}</span>
+                  <button className="alert-close" onClick={() => setError("")}><Ico name="x" size={14}/></button>
+                </div>
+              )}
+              <div className="landing-mark"><Ico name="package" size={26} /></div>
+              <h1>Supply chain, on the ledger</h1>
+              <p className="lead">Every stage change — manufactured, shipped, delivered, sold — is written to Ethereum and auditable by anyone, permanently.</p>
+              <button className="wallet-btn" style={{ margin: "0 auto", padding: "12px 26px" }} disabled={connecting} onClick={connectWallet}>
+                {connecting ? <><div className="spinner" /> Connecting…</> : <><Ico name="wallet" size={16}/> Connect wallet</>}
+              </button>
+              <div className="feature-grid">
+                {[
+                  ["package","Immutable records","Every update is permanently on-chain"],
+                  ["shield","Role-based access","Only authorized parties can advance a stage"],
+                  ["clock","Full audit trail","Complete history of a product's journey"],
+                ].map(([icon, title, desc]) => (
+                  <div className="feature-item" key={title}>
+                    <Ico name={icon} size={18} />
+                    <div className="ft-title">{title}</div>
+                    <div className="ft-desc">{desc}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="app-shell">
+          {sidebarOpen && <div className="sidebar-scrim" onClick={() => setSidebarOpen(false)} />}
+          <Sidebar />
+          <div className="main-shell">
+            <header className="topbar">
+              <div className="topbar-left">
+                <button className="icon-btn menu-btn" onClick={() => setSidebarOpen(true)}><Ico name="menu" size={18} /></button>
+                <div className="page-title">{pageTitleMap[activeTab]}</div>
+              </div>
+              <div className="topbar-right">
+                <ChainStatus />
+                <ThemeToggle />
+              </div>
+            </header>
+
+            <main className="content">
+              {error && (
+                <div className="alert alert-error">
+                  <Ico name="alertTriangle" size={16} /><span>{error}</span>
+                  <button className="alert-close" onClick={() => setError("")}><Ico name="x" size={14}/></button>
+                </div>
+              )}
+              {success && (
+                <div className="alert alert-success">
+                  <Ico name="checkCircle" size={16} /><span>{success}</span>
+                </div>
+              )}
+
+              {/* Stats */}
+              <div className="stats-row">
+                {[
+                  ["Total products", stats.total, "var(--text)"],
+                  ["Created", stats.created, "var(--text-muted)"],
+                  ["In production", stats.manufactured + stats.shipped, "var(--accent)"],
+                  ["Delivered", stats.delivered, "var(--success)"],
+                  ["Sold", stats.sold, "var(--admin)"],
+                ].map(([label, val, color]) => (
+                  <div className="stat-card" key={label}>
+                    <div className="stat-label">{label}</div>
+                    <div className="stat-value" style={{ color }}>{val}</div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Products */}
+              {activeTab === "products" && (
+                <div>
+                  <div className="section-head">
+                    <div className="section-title">All products</div>
+                    <button className="btn btn-outline btn-sm" onClick={loadProducts} disabled={loading}>
+                      {loading ? <><div className="spinner" /> Refreshing</> : <><Ico name="refresh" size={14}/> Refresh</>}
+                    </button>
+                  </div>
+                  {products.length === 0 ? (
+                    <div className="empty-state">
+                      <div className="empty-icon"><Ico name="package" size={44} /></div>
+                      <div className="empty-text">No products yet</div>
+                      <div className="empty-sub">An admin can register the first product from the Create product tab.</div>
+                    </div>
+                  ) : (
+                    <div className="products-grid">
+                      {products.map(p => (
+                        <ProductCard key={String(p.id)} product={p}
+                          onViewHistory={viewHistory}
+                          onAdvance={(prod, stage) => { setAdvanceModal({ product: prod, stage }); setAdvanceForm({ location:"", notes:"", customer:"" }); }}
+                          onCertify={(prod) => { setCertifyModal(prod); setCertifyForm({ certName:"" }); }}
+                          onRecall={(prod) => { setRecallModal(prod); setRecallForm({ reason:"" }); }}
+                          userRole={role} userAddress={account} />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Search */}
+              {activeTab === "search" && (
+                <div className="card" style={{ maxWidth:600 }}>
+                  <div className="card-title"><Ico name="search" size={17}/> Search product by ID</div>
+                  <form onSubmit={handleSearch}>
+                    <div style={{ display:"flex", gap:10 }}>
+                      <input placeholder="Enter product ID (e.g. 1)" value={searchId} onChange={e => setSearchId(e.target.value)} type="number" min="1" />
+                      <button className="btn btn-primary" type="submit" disabled={loading}>
+                        {loading ? <div className="spinner" /> : "Search"}
+                      </button>
+                    </div>
+                  </form>
+                  {searchResult && (
+                    <div style={{ marginTop:20 }}>
+                      <ProductCard product={searchResult} onViewHistory={viewHistory}
+                        onAdvance={(prod, stage) => { setAdvanceModal({ product: prod, stage }); setAdvanceForm({ location:"", notes:"" }); }}
+                        userRole={role} userAddress={account} />
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Create product */}
+              {activeTab === "create" && role === "admin" && (
+                <div className="card" style={{ maxWidth:680 }}>
+                  <div className="card-title"><Ico name="plus" size={17}/> Register new product</div>
+                  <form onSubmit={handleCreate}>
+                    <div className="form-row">
+                      <div><label>Product name</label>
+                        <input placeholder="e.g. Industrial pump A-300" required value={createForm.name} onChange={e => setCreateForm(p => ({...p, name:e.target.value}))} /></div>
+                    </div>
+                    <div className="form-row">
+                      <div><label>Description</label>
+                        <textarea placeholder="Product details, specifications…" value={createForm.description} onChange={e => setCreateForm(p => ({...p, description:e.target.value}))} /></div>
+                    </div>
+                    <div className="form-row cols-2">
+                      <div><label>Price (ETH)</label>
+                        <input type="number" step="0.000001" placeholder="0.5" required value={createForm.price} onChange={e => setCreateForm(p => ({...p, price:e.target.value}))} /></div>
+                    </div>
+                    <hr className="hr-ticket" />
+                    <div className="form-row">
+                      <div><label>Manufacturer address</label>
+                        <input className="addr-input" placeholder="0x…" required value={createForm.manufacturer} onChange={e => setCreateForm(p => ({...p, manufacturer:e.target.value}))} /></div>
+                    </div>
+                    <div className="form-row">
+                      <div><label>Distributor address</label>
+                        <input className="addr-input" placeholder="0x…" required value={createForm.distributor} onChange={e => setCreateForm(p => ({...p, distributor:e.target.value}))} /></div>
+                    </div>
+                    <div className="form-row">
+                      <div><label>Retailer address</label>
+                        <input className="addr-input" placeholder="0x…" required value={createForm.retailer} onChange={e => setCreateForm(p => ({...p, retailer:e.target.value}))} /></div>
+                    </div>
+                    <button className="btn btn-primary btn-full" type="submit" disabled={loading}>
+                      {loading ? <><div className="spinner" /> Creating…</> : "Create product on-chain"}
+                    </button>
+                  </form>
+                </div>
+              )}
+
+              {/* Roles */}
+              {activeTab === "roles" && role === "admin" && (
+                <div className="card" style={{ maxWidth:520 }}>
+                  <div className="card-title"><Ico name="users" size={17}/> Manage roles</div>
+                  <form onSubmit={handleRoleManage}>
+                    <div className="form-row">
+                      <div><label>Wallet address</label>
+                        <input className="addr-input" placeholder="0x…" required value={roleForm.address} onChange={e => setRoleForm(p => ({...p, address:e.target.value}))} /></div>
+                    </div>
+                    <div className="form-row cols-2">
+                      <div><label>Role</label>
+                        <select value={roleForm.roleType} onChange={e => setRoleForm(p => ({...p, roleType:e.target.value}))}>
+                          <option value="manufacturer">Manufacturer</option>
+                          <option value="distributor">Distributor</option>
+                          <option value="retailer">Retailer</option>
+                          <option value="inspector">Inspector</option>
+                        </select></div>
+                      <div><label>Action</label>
+                        <select value={roleForm.action} onChange={e => setRoleForm(p => ({...p, action:e.target.value}))}>
+                          <option value="grant">Grant</option>
+                          <option value="revoke">Revoke</option>
+                        </select></div>
+                    </div>
+                    <button className="btn btn-admin btn-full" type="submit" disabled={loading}>
+                      {loading ? <><div className="spinner" /> Processing…</> : `${roleForm.action === "grant" ? "Grant" : "Revoke"} role`}
+                    </button>
+                  </form>
+                </div>
+              )}
+            </main>
+          </div>
+        </div>
+      )}
+
+      {/* History modal */}
+      {historyModal && (
+        <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setHistoryModal(null); }}>
+          <div className="modal-content">
+            <div className="modal-head">
+              <div className="modal-title"><Ico name="clock" size={17}/> Product #{String(historyModal.product.id)}</div>
+              <button className="icon-btn" onClick={() => setHistoryModal(null)}><Ico name="x" size={15}/></button>
+            </div>
+            <div style={{ fontWeight:600, marginBottom:2 }}>{historyModal.product.name}</div>
+            <div className="modal-sub">{historyModal.product.description}</div>
+            <Waybill stage={Number(historyModal.product.stage)} />
+            <hr className="hr-ticket" />
+            <div className="table-wrap">
+              <table className="ledger">
+                <thead><tr><th>Stage</th><th>Actor</th><th>Location</th><th>Notes</th><th>Time</th></tr></thead>
+                <tbody>
+                  {historyModal.history.map((evt, i) => (
+                    <tr key={i}>
+                      <td data-label="Stage"><span className={`stage-pill ${STAGE_COLORS[Number(evt.stage)]}`}><Ico name={STAGE_ICON_NAMES[Number(evt.stage)]} size={11}/> {STAGES[Number(evt.stage)]}</span></td>
+                      <td data-label="Actor"><span className="timeline-actor-chip">{shortAddr(evt.actor)}</span></td>
+                      <td data-label="Location">{evt.location}</td>
+                      <td data-label="Notes" style={{ color: evt.notes ? "var(--text)" : "var(--text-faint)" }}>{evt.notes || "—"}</td>
+                      <td data-label="Time" className="mono" style={{ fontSize:12, color:"var(--text-muted)" }}>{formatDate(evt.timestamp)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {historyModal.certifications && historyModal.certifications.length > 0 && (
+              <>
+                <hr className="hr-ticket" />
+                <div style={{ fontWeight:700, fontSize:13.5, marginBottom:12, color:"var(--admin)", display:"flex", alignItems:"center", gap:6 }}>
+                  <Ico name="shield" size={15}/> Certifications
+                </div>
+                <div style={{ display:"flex", flexWrap:"wrap", gap:8 }}>
+                  {historyModal.certifications.map((c, i) => (
+                    <span className="cert-badge stamp" key={i}><Ico name="checkCircle" size={13}/> {c}</span>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Advance modal */}
+      {advanceModal && (
+        <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setAdvanceModal(null); }}>
+          <div className="modal-content" style={{ maxWidth:460 }}>
+            <div className="modal-title" style={{ marginBottom:6 }}>Advance product stage</div>
+            <div className="modal-sub">Product #{String(advanceModal.product.id)} · <strong style={{ color:"var(--text)" }}>{advanceModal.product.name}</strong></div>
+            <div className="alert alert-info">
+              <Ico name="info" size={16}/>
+              <span>Moving from <strong>{STAGES[advanceModal.stage]}</strong> to <strong>{STAGES[advanceModal.stage + 1]}</strong></span>
+            </div>
+            <div className="form-row">
+              <div><label>Current location</label>
+                <input placeholder="e.g. Chennai warehouse, gate 4" value={advanceForm.location} onChange={e => setAdvanceForm(p => ({...p, location:e.target.value}))} /></div>
+            </div>
+            <div className="form-row">
+              <div><label>Notes</label>
+                <textarea placeholder="Any relevant notes for this stage…" value={advanceForm.notes} onChange={e => setAdvanceForm(p => ({...p, notes:e.target.value}))} /></div>
+            </div>
+            {advanceModal.stage === 3 && (
+              <div className="form-row">
+                <div><label>Customer address (final owner)</label>
+                  <input className="addr-input" placeholder="0x…" value={advanceForm.customer} onChange={e => setAdvanceForm(p => ({...p, customer:e.target.value}))} /></div>
+              </div>
+            )}
+            <div style={{ display:"flex", gap:10, marginTop:6 }}>
+              <button className="btn btn-outline" style={{ flex:1 }} onClick={() => setAdvanceModal(null)}>Cancel</button>
+              <button className="btn btn-success" style={{ flex:2 }} onClick={handleAdvance} disabled={loading}>
+                {loading ? <><div className="spinner" /> Submitting…</> : `Confirm: ${STAGES[advanceModal.stage + 1]}`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Certify modal */}
+      {certifyModal && (
+        <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setCertifyModal(null); }}>
+          <div className="modal-content" style={{ maxWidth:440 }}>
+            <div className="modal-title" style={{ marginBottom:6 }}><Ico name="shield" size={17}/> Certify product</div>
+            <div className="modal-sub">Product #{String(certifyModal.id)} · <strong style={{ color:"var(--text)" }}>{certifyModal.name}</strong></div>
+            <div className="form-row">
+              <div><label>Certification name</label>
+                <input placeholder="e.g. ISO-9001, Organic certified" value={certifyForm.certName} onChange={e => setCertifyForm(p => ({...p, certName:e.target.value}))} /></div>
+            </div>
+            <div style={{ display:"flex", gap:10 }}>
+              <button className="btn btn-outline" style={{ flex:1 }} onClick={() => setCertifyModal(null)}>Cancel</button>
+              <button className="btn btn-admin" style={{ flex:2 }} onClick={handleCertify} disabled={loading}>
+                {loading ? <><div className="spinner" /> Processing…</> : "Add certification"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Recall modal */}
+      {recallModal && (
+        <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setRecallModal(null); }}>
+          <div className="modal-content" style={{ maxWidth:440, borderColor:"var(--danger)" }}>
+            <div className="modal-title" style={{ marginBottom:6, color:"var(--danger)" }}><Ico name="alertTriangle" size={17}/> Recall product</div>
+            <div className="modal-sub">This permanently halts product #{String(recallModal.id)} in the supply chain.</div>
+            <div className="form-row">
+              <div><label>Reason for recall</label>
+                <textarea placeholder="Explain the defect or safety issue…" value={recallForm.reason} onChange={e => setRecallForm(p => ({...p, reason:e.target.value}))} /></div>
+            </div>
+            <div style={{ display:"flex", gap:10 }}>
+              <button className="btn btn-outline" style={{ flex:1 }} onClick={() => setRecallModal(null)}>Cancel</button>
+              <button className="btn btn-danger-solid" style={{ flex:2 }} onClick={handleRecall} disabled={loading}>
+                {loading ? <><div className="spinner" /> Processing…</> : "Confirm recall"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <TxToast tx={txToast} />
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>

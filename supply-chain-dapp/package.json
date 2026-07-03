@@ -1,0 +1,22 @@
+{
+  "name": "supply-chain-dapp",
+  "version": "1.0.0",
+  "description": "Decentralized Supply Chain Tracker dApp",
+  "scripts": {
+    "test": "node test_runner.js",
+    "compile": "node compile.js",
+    "node": "npx hardhat node",
+    "deploy:local": "npx hardhat run scripts/deploy.js --network localhost",
+    "deploy:sepolia": "npx hardhat run scripts/deploy.js --network sepolia"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-chai-matchers": "^2.0.0",
+    "@nomicfoundation/hardhat-ethers": "^3.0.5",
+    "chai": "^4.4.1",
+    "ethers": "^6.9.0",
+    "ganache": "^7.0.0",
+    "hardhat": "^2.19.0",
+    "mocha": "^10.0.0",
+    "solc": "^0.8.20"
+  }
+}

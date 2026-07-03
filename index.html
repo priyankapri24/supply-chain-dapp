@@ -1,0 +1,149 @@
+
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Voting DApp</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Ambient FX -->
+  <div class="scanline"></div>
+  <div class="particles" id="particles"></div>
+
+  <!-- Theme Toggle -->
+  <button class="theme-toggle" id="themeToggle" title="Toggle theme">
+    <span class="theme-icon" id="themeIcon">☀️</span>
+  </button>
+
+  <div class="wrapper">
+
+    <!-- HEADER -->
+    <header>
+      <div class="header-badge">
+        <span class="badge-dot"></span>
+        ⬡ On-Chain Voting
+      </div>
+      <h1>Voting DApp</h1>
+      <p class="subtitle">Decentralised · Transparent · Immutable</p>
+      <div class="contract-address" id="contractBadge" title="Click to copy">
+        📄 0x7658...5E01
+      </div>
+    </header>
+
+    <!-- WALLET STRIP -->
+    <div class="wallet-strip">
+      <div class="wallet-left">
+        <div class="wallet-dot" id="walletDot"></div>
+        <span id="walletAddress">Not connected</span>
+      </div>
+      <div class="network-badge">⬡ Ethereum</div>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-bar">
+      <div class="stat-card">
+        <span class="stat-value" id="totalVotes">—</span>
+        <span class="stat-label">Total Votes</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value" id="candidateCountStat">4</span>
+        <span class="stat-label">Candidates</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value" id="leadingCandidate">—</span>
+        <span class="stat-label">Leading</span>
+      </div>
+    </div>
+
+    <!-- TABLE -->
+    <div class="table-section">
+      <div class="section-header">
+        <span class="section-title">Leaderboard</span>
+        <div class="section-line"></div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th></th>
+            <th>Candidate</th>
+            <th class="align-right">Votes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><div class="rank-badge">1</div></td>
+            <td><div class="candidate-cell"><span class="candidate-name" id="1">—</span></div></td>
+            <td class="vote-cell">
+              <div class="vote-count-wrap">
+                <span class="vote-number" id="candidate1">—</span>
+                <div class="vote-bar-bg"><div class="vote-bar-fill" id="bar1"></div></div>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td><div class="rank-badge">2</div></td>
+            <td><div class="candidate-cell"><span class="candidate-name" id="2">—</span></div></td>
+            <td class="vote-cell">
+              <div class="vote-count-wrap">
+                <span class="vote-number" id="candidate2">—</span>
+                <div class="vote-bar-bg"><div class="vote-bar-fill" id="bar2"></div></div>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td><div class="rank-badge">3</div></td>
+            <td><div class="candidate-cell"><span class="candidate-name" id="3">—</span></div></td>
+            <td class="vote-cell">
+              <div class="vote-count-wrap">
+                <span class="vote-number" id="candidate3">—</span>
+                <div class="vote-bar-bg"><div class="vote-bar-fill" id="bar3"></div></div>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td><div class="rank-badge">4</div></td>
+            <td><div class="candidate-cell"><span class="candidate-name" id="4">—</span></div></td>
+            <td class="vote-cell">
+              <div class="vote-count-wrap">
+                <span class="vote-number" id="candidate4">—</span>
+                <div class="vote-bar-bg"><div class="vote-bar-fill" id="bar4"></div></div>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- VOTE PANEL -->
+    <div class="vote-panel">
+      <div class="vote-panel-title">Cast Your Vote</div>
+      <div class="vote-panel-sub">Enter candidate ID (1–4) to submit your vote on-chain</div>
+      <div class="input-group">
+        <div class="input-wrap">
+          <span class="input-icon">⬡</span>
+          <input type="text" id="candidate" placeholder="Candidate ID (e.g. 1)" />
+        </div>
+        <button onclick="vote()" class="btn" id="voteBtn">
+          ⚡ Vote
+        </button>
+      </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+      Powered by <span>Ethereum</span> · Built with <span>Web3.js</span>
+    </footer>
+
+  </div>
+
+  <script src="./node_modules/web3/dist/web3.min.js"></script>
+  <script src="ui.js"></script>
+  <script src="script.js"></script>
+
+</body>
+</html>
